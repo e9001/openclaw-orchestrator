@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- no viewport-fit=cover. With it, iOS 26 draws the page under the status bar whatever the status-bar style
+     meta says (phone kept reporting a 59 pt top inset after re-adding) and blurs that band, which reached the title.
+     Without it iOS keeps the status bar area to itself. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- "default" = an opaque status bar in the theme color (theme-boot.js keeps theme-color in step). With
+     black-translucent, iOS 26 lays a blur over page content under the status bar that no page CSS can remove. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Orchestrator">
+<meta name="theme-color" content="#22201a">
+<!--THEME-->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Launch screens for the Home Screen app; without them iOS flashes white on start. -->
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)" href="/splash/1320x2868.png">
+<title>Orchestrator</title>
+<link rel="stylesheet" href="/news.css">
+<link rel="stylesheet" href="/handoffs.css">
+<style>
+/* Colors and radii follow the Control UI theme. The values below are the fallback (no theme sheet): the default dark/light
+   Control UI tokens. With a theme, /oc/themes/<id>.css supplies --bg-content, --text, --accent, ... on :root[data-theme] and the block
+   after them derives the rest the way the Control UI's base sheet does (card = elevated surface, border = text mixed into the surface). */
+:root{--bg:#0e1015;--card:#161920;--elev:#1c2029;--border:#23262f;--border2:#2e323d;--text:#bcbcc0;--strong:#f4f4f5;--muted:#8b8b94;
+--accent:#ff5c5c;--accent-soft:rgba(255,92,92,.12);--on-accent:#0e1015;--ok:#22c55e;--warn:#f59e0b;--bad:#f87171;--violet:#a495ff;
+--r-md:10px;--r-lg:14px;--font:-apple-system,BlinkMacSystemFont,"Instrument Sans","SF Pro Text","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme: light){:root{--bg:#faf9f7;--card:#fff;--elev:#f3f1ed;--border:#e8e4dc;--border2:#dcd7cd;--text:#403c35;--strong:#211e1a;--muted:#6e6960;
+--accent:#bd4531;--accent-soft:rgba(189,69,49,.09);--on-accent:#fff;--ok:#16803c;--warn:#b45309;--bad:#b91c1c;--violet:#6d5bd0}}
+:root[data-theme]{--bg:color-mix(in srgb,var(--text,#bcbcc0) 2%,var(--bg-content,#0e1015));--card:color-mix(in srgb,var(--text,#bcbcc0) 6.5%,var(--bg-content,#0e1015));
+--elev:color-mix(in srgb,var(--text,#bcbcc0) 11%,var(--bg-content,#0e1015));--border:color-mix(in srgb,var(--text,#bcbcc0) 12%,var(--bg-content,#0e1015));--border2:color-mix(in srgb,var(--text,#bcbcc0) 22%,var(--bg-content,#0e1015));
+--strong:var(--text-strong,#f4f4f5);--accent-soft:var(--accent-subtle,rgba(255,92,92,.12));--on-accent:var(--primary-foreground,#0e1015);--violet:var(--accent-2,var(--accent,#a495ff));
+--ok:#22c55e;--warn:var(--accent-2,#f59e0b);--bad:color-mix(in srgb,var(--destructive,#f87171) 70%,var(--text-strong,#fff));--font:var(--font-body,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif)}
+:root[data-theme$="-light"],:root[data-theme="light"]{--card:color-mix(in srgb,var(--bg-content,#faf9f7) 50%,white);--elev:color-mix(in srgb,var(--text,#403c35) 6%,var(--bg-content,#faf9f7));
+--border:color-mix(in srgb,var(--text,#403c35) 9%,var(--bg-content,#faf9f7));--border2:color-mix(in srgb,var(--text,#403c35) 17%,var(--bg-content,#faf9f7));
+--ok:#16803c;--warn:var(--accent-2,#b45309);--bad:var(--destructive,#b91c1c);--on-accent:var(--primary-foreground,#fff)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+/* App shell: the document itself never scrolls. A fixed full-screen shell holds the header and one inner scroller
+   (#scr). iOS 26+ draws a blurred "scroll edge" under the status bar whenever the document is scrolled; the old root
+   height trick (100dvh + top inset) kept the document scrollable by one status-bar height, so the header title sat in that
+   blur. With nothing scrolling under the status bar there is no edge effect, and the fixed shell (inset:0) still reaches
+   the bottom of the screen in the Home Screen app (the reason for the old trick). */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{padding:0}
+#shell{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+#scr{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  padding:0 env(safe-area-inset-right) calc(var(--navh,62px) + 8px) env(safe-area-inset-left)}
+.hin{max-width:1200px;margin:0 auto;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* No pinch or double-tap zoom: iOS Safari ignores user-scalable=no, so pans only here plus the gesture* block before app.js. */
+html{touch-action:pan-x pan-y}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.app{max-width:1200px;margin:0 auto}
+/* One content width and one set of gutters on every tab (header, Home, Inbox, Work, News). */
+@media (min-width:900px){.bar,.counts{padding-left:20px;padding-right:20px}#inbox,#work,#newstab{padding:8px 20px 40px}}
+
+/* Opaque header: a translucent blurred one smears under the iPhone status bar / Dynamic Island and over the tabs. */
+header{flex:none;position:relative;z-index:5;padding-top:env(safe-area-inset-top);background:var(--bg);border-bottom:1px solid var(--border)}
+@media (display-mode: standalone){header{padding-top:calc(env(safe-area-inset-top) + 6px)}}
+/* without viewport-fit=cover iOS reports a 0 bottom inset, but the tab bar still ends on the home indicator
+   (phone: bar bottom 793 = screen bottom, labels under the indicator). Keep the bar clear of it. */
+@media (display-mode: standalone){html body nav.tabbar{padding-bottom:max(env(safe-area-inset-bottom),24px)}}
+/* the iPhone Home Screen app starts with innerHeight one status bar short (793 of 852 pt on a 15 Pro; measured)
+   until the first navigation, so anything pinned to bottom:0 floats 59 pt up. 100lvh is the full screen from the start:
+   size the shell by it and pin the tab bar from the top (own height via translate; this rule must beat the later
+   nav.tabbar{bottom:0}, hence the extra specificity: with both top and bottom set the bar was squeezed to 37 px). */
+/* top blur: iOS 26 draws a soft blur under a see-through status bar (it reached the page title) unless a fixed
+   element with a solid background sits against the top edge; then it uses that color instead. #shell is fixed but
+   full-height, which iOS ignores, so this strip is that element. */
+.topcap{position:fixed;left:0;right:0;top:0;height:max(env(safe-area-inset-top),1px);background:var(--bg);z-index:8;pointer-events:none}
+/* Only while the phone reports 100lvh taller than innerHeight (app.js sets html.vfix), so an opaque status bar or a
+   future iOS fix leaves the plain layout alone. */
+html.vfix #shell{bottom:auto;height:100lvh}
+@media (max-width:899px){
+  html.vfix body nav.tabbar{bottom:auto;top:0;transform:translateY(calc(100lvh - 100%))}
+}
+/* Pull to refresh (Home Screen app has no browser pull-to-refresh). */
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:6;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--card);border:1px solid var(--border2);color:var(--muted);display:grid;place-items:center;opacity:0;transform:translateY(-40px);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ptr svg{width:18px;height:18px}
+.ptr.go{color:var(--accent)}
+.ptr.run svg{animation:spin .9s linear infinite}
+/* Saved data shown at start-up: answers wait for fresh data. */
+body.stale .opt,body.stale [data-approve],body.stale [data-allow]{pointer-events:none;opacity:.6}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px}
+.bar h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--strong)}
+.upd{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 2px 0 6px;white-space:nowrap;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer}
+.upd svg{width:18px;height:18px}
+.upd.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{margin:0 16px 10px;padding:8px 12px;border-radius:var(--r-md);background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);font-size:12.5px}
+
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 12px 8px}
+.cnt{min-width:0;padding:4px 2px 4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font-size:11px;color:var(--muted);text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnt b{display:block;font-size:16px;line-height:1.15;font-weight:650;color:var(--strong);font-variant-numeric:tabular-nums}
+.cnt.hot{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:var(--accent-soft)}
+.cnt.hot b{color:var(--accent)}
+.cnt.on{box-shadow:inset 0 0 0 1px var(--accent)}
+
+main{padding:0 12px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+main>section{min-width:0}
+@media (min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start;padding:8px 20px 40px}#side{position:sticky;top:8px}}
+h2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:var(--strong);margin:14px 4px 6px;scroll-margin-top:8px}
+main>section>h2:first-child{margin-top:10px}
+.use{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md)}
+.use .l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.use .l b{color:var(--strong);font-weight:600}
+.use .b{height:6px;border-radius:3px;background:var(--border);overflow:hidden}.use .b i{display:block;height:100%;background:var(--ok)}
+.use .b i.watch{background:var(--warn)}.use .b i.tight,.use .b i.stop{background:var(--bad)}.use .m{font-size:12px;color:var(--muted)}
+.use .m.stop{color:var(--text);border-left:3px solid var(--bad);padding-left:8px}.use .m b{color:var(--strong)}.use .b+.m{margin-top:4px}
+.use .ovr{display:grid;gap:6px}.use .seg{display:flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.use .seg button{flex:1;min-height:34px;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px}.use .seg button+button{border-left:1px solid var(--border)}
+.use .seg button.on{background:var(--border);color:var(--strong);font-weight:600}.use .seg button.arm{background:var(--warn);color:#000}.use .seg button:disabled{opacity:1}
+h2 small{font-weight:500;color:var(--muted);font-size:12px}
+h2 .n{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Decision / approval cards */
+.item{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);padding:10px 12px 10px;margin-bottom:8px}
+.meta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:5px}
+.meta .age{margin-left:auto;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:650;background:var(--elev);color:var(--muted)}
+.chip.d{color:var(--violet);background:color-mix(in srgb,var(--violet) 13%,transparent)}
+.chip.a{color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+a.chip:active{opacity:.7}
+.q{font-size:15px;line-height:1.38;color:var(--strong);font-weight:550;margin-bottom:4px;overflow-wrap:anywhere}
+.why{font-size:13px;line-height:1.4;color:var(--muted);margin-bottom:8px;overflow-wrap:anywhere}
+.q+.opts,.q+.acts,.q+.note{margin-top:8px}
+.why b{color:var(--text);font-weight:600}
+.opts{display:grid;gap:6px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--r-md);background:var(--elev);text-align:left;line-height:1.3;font-size:14.5px;cursor:pointer;transition:background .12s,border-color .12s}
+.opt span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.opt .eff{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.brief{font-size:13px;line-height:1.4;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-md);background:color-mix(in srgb,var(--text) 6%,transparent);overflow-wrap:anywhere}.brief .w{margin-top:4px}.brief .k{color:var(--muted)}
+.opt:active{transform:scale(.99)}
+.opt.rec{border-color:color-mix(in srgb,var(--accent) 55%,var(--border2));background:var(--accent-soft);color:var(--strong)}
+.badge{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+.opt.arm{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
+.opt.arm .badge{color:var(--on-accent)}
+.opt:disabled{opacity:.55}
+.foot{display:flex;justify-content:flex-end;margin-top:6px}
+.lnk{display:inline-flex;align-items:center;gap:3px;min-height:36px;padding:0 2px;font-size:12.5px;color:var(--muted);background:none;border:0;cursor:pointer;position:relative}
+.meta .lnk{min-height:0;margin:-8px -2px -8px 4px;padding:8px 2px 8px 10px;border-left:1px solid var(--border)}
+a.chip,.meta .lnk{position:relative}
+a.chip::before,.meta .lnk::before{content:"";position:absolute;inset:-11px -6px}
+/* 44 px touch area without changing the look. */
+.lnk:not(.meta .lnk)::before{content:"";position:absolute;inset:-4px -4px}
+.upd{position:relative}.upd::before{content:"";position:absolute;inset:-4px 0}
+.lnk::after{content:"\203A";font-size:16px;line-height:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:var(--r-md);border:1px solid var(--border2);background:var(--elev);font-size:14.5px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
+.btn.arm{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.55}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Approval cards: purpose first, then effect / risk / check, the command, who asked, the buttons. */
+.item.ap{border-left:3px solid var(--bad)}
+.item.ap.risk-low{border-left-color:var(--ok)}.item.ap.risk-medium{border-left-color:var(--warn)}
+.item.hl{box-shadow:0 0 0 2px var(--accent);transition:box-shadow .3s}
+.chip.r-low{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.chip.r-medium{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.chip.r-high{color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.src{font-size:11px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:2px 0 1px}
+.dim{color:var(--muted);font-weight:500}
+.facts{display:grid;gap:3px;margin:2px 0 8px;font-size:13.5px;line-height:1.38;color:var(--text)}
+.facts>div{display:flex;gap:8px;overflow-wrap:anywhere}
+.facts .k{flex:0 0 42px;font-size:12px;font-weight:650;color:var(--muted);padding-top:1px}
+.cmd{display:block;width:100%;margin:0 0 8px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--elev);text-align:left;cursor:pointer}
+.cmd code{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap}
+.cmd[aria-expanded="true"] code{display:block;-webkit-line-clamp:unset;max-height:40vh;overflow:auto}
+.sub.cmdx{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;margin:-4px 0 8px}
+.btn.deny:not(.pri){color:var(--bad)}
+.btn.deny.pri{background:var(--bad);border-color:var(--bad);color:#fff}
+.item.ap .acts .btn{flex:1}
+.from{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);min-width:0}
+.from .lnk{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.from>.sub:first-child{flex:0 0 auto;margin:0}
+.from .watch{margin-left:auto;min-height:32px}
+/* verdict first, agent's note labelled, compact low-risk row, session names wrap to two lines. */
+.verdict{font-size:15px;line-height:1.38;color:var(--strong);font-weight:600;margin:2px 0 4px;overflow-wrap:anywhere}
+.verdict b{font-weight:750}
+.verdict.safe b{color:var(--ok)}.verdict.check b{color:var(--warn)}.verdict.risky b{color:var(--bad)}.verdict.pending b,.verdict.unknown b{color:var(--muted)}
+.verdict+.q{font-size:14px;font-weight:450;color:var(--text)}
+.anote{font-size:13px;line-height:1.38;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
+.anote b{font-weight:650}
+.item.ap:not(.risk-low):not(.risk-medium):not(.risk-high){border-left-color:var(--border2)}
+.item.ap .from{margin:0 0 8px;padding:0;border-top:0}
+.from .lnk.sess{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;overflow-wrap:anywhere;text-align:left;min-height:0;padding:0 2px;margin:4px 0;line-height:1.35}
+.from .lnk.sess::after{content:none}
+.item.ap.compact{padding-top:8px;padding-bottom:8px}
+.crow{display:flex;align-items:center;gap:8px}
+.copen{flex:1 1 auto;min-width:0;display:flex;align-items:flex-start;gap:8px;background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.copen .chip{flex:none}
+.cx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cv{font-size:14px;line-height:1.35;color:var(--strong);font-weight:550;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cx code{font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .btn{flex:none;min-height:40px;padding:0 12px;font-size:13.5px}
+.cx .cs{font-size:12px;line-height:1.3;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cx .cs:empty{display:none}
+/* Low risk: one tap + Undo (shared rules in /approval-summary.js). Countdown bar shrinks, then the allow is sent. */
+.crow .btn.fast{border-color:var(--ok);color:var(--ok);font-weight:650}
+.item.ap.going{position:relative;overflow:hidden;border-color:var(--ok)}
+.going .cv b{color:var(--ok)}
+.fbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--ok);transform-origin:left;animation:fshrink linear forwards}
+@keyframes fshrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.bulk{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 8px 8px 12px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.bulk .tx{flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.3;color:var(--text)}
+.bulk .tx b{color:var(--strong);font-weight:650}
+.bulk .btn{flex:none;min-height:40px;padding:0 14px}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:650}
+h3.grp{display:flex;align-items:baseline;gap:8px;margin:12px 4px 6px;font-size:13px;font-weight:650;color:var(--strong)}
+h3.grp:first-child{margin-top:2px}
+h3.grp span{font-weight:500;font-size:12px;color:var(--muted)}
+.tab .ln.urgent{background:var(--bad);color:#fff}
+
+/* Lists */
+.list{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 10px 7px 12px;border:0;border-bottom:1px solid var(--border);background:none;font-size:14px;text-align:left;cursor:pointer}
+.list>.row:last-child,.list>.ditem:last-child{border-bottom:0}
+.row:active{background:var(--elev)}
+.row::after{content:"\203A";color:var(--muted);font-size:18px;line-height:1;flex:0 0 auto;opacity:.7}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:var(--border2)}
+.g{background:var(--ok)}.y{background:var(--warn)}.r{background:var(--bad)}
+.dot.pulse{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.grow{flex:1;min-width:0}
+.grow .t{color:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--muted);font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);font-size:13px;padding:10px;border:1px dashed var(--border2);border-radius:var(--r-lg);text-align:center}
+.more{display:block;width:100%;min-height:44px;text-align:center;color:var(--accent);font-size:13px;font-weight:600;padding:8px;background:none;border:0;cursor:pointer}
+.hide{display:none}
+.skel{height:110px;border-radius:var(--r-lg);margin-bottom:10px;background:linear-gradient(90deg,var(--card),var(--elev),var(--card));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* Drafts (expandable rows) */
+.ditem{border-bottom:1px solid var(--border)}
+.ditem.open{background:color-mix(in srgb,var(--elev) 50%,var(--card))}
+.ditem.open .row::after{transform:rotate(90deg)}
+.dbody{padding:0 14px 14px}
+.cm{font-size:12.5px;line-height:1.45;color:var(--muted);border-left:2px solid var(--border2);padding:2px 0 2px 10px;margin:2px 0 10px;white-space:pre-wrap;max-height:120px;overflow:auto}
+.dtext{font-size:14px;line-height:1.5;color:var(--strong);white-space:pre-wrap;background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin-bottom:10px;max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+.note.bad{color:var(--warn)}
+.flash{position:fixed;left:50%;bottom:calc(var(--navh,62px) + 12px);transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);background:var(--strong);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:14px;font-weight:550;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+/* Tabs + Live tab: the Live viewer's side page fills the screen below one row of session chips. */
+.tabs{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:999px;background:var(--card)}
+.tab{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--elev);color:var(--strong);box-shadow:inset 0 0 0 1px var(--border2)}
+.tab .ln{display:inline-block;min-width:16px;margin-left:5px;padding:0 4px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;line-height:16px}
+body.work .counts,body.work main,body.work #alerts,body.inbox .counts,body.inbox main,body.inbox #alerts{display:none}
+body:not(.inbox) #inbox,body:not(.work) #work{display:none}
+/* Inbox (every pending ask + history) and Work (sessions, snoozed, live viewer): one scrolling page each. */
+#inbox,#work{padding:8px 12px 28px}
+#work>h2:first-child{margin-top:2px}
+/* Inbox filter chips (one row, scrolls sideways) */
+.ichips{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:0 12px;scrollbar-width:none}
+.ichips::-webkit-scrollbar{display:none}
+.ichips .sc.zero{opacity:.55}
+.ichips .cn{font-weight:500;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+/* Home: ask rows (one tap to the card) and the compact usage strip */
+.ask .row{align-items:flex-start;padding-top:9px;padding-bottom:9px}
+.ask .row .chip{flex:none;margin-top:1px}
+.ask .row .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ask .watch{align-self:center}
+.ustrip{border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);margin-bottom:6px}
+.ustrip>summary{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 12px;list-style:none;cursor:pointer;font-size:12px;color:var(--muted)}
+.ustrip>summary::-webkit-details-marker{display:none}
+.ustrip .ui{display:flex;align-items:center;gap:6px;white-space:nowrap}.ustrip .ui b{color:var(--strong);font-weight:600}
+.ustrip .ub{width:44px;height:5px;border-radius:3px;background:var(--border);overflow:hidden}.ustrip .ub i{display:block;height:100%;background:var(--ok)}
+.ustrip .ub i.watch{background:var(--warn)}.ustrip .ub i.tight,.ustrip .ub i.stop{background:var(--bad)}
+.ustrip .uf{margin-left:auto;color:var(--warn);font-weight:600}
+.ustrip>summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:16px}.ustrip .uf{margin-left:0}.ustrip[open]>summary::after{content:"\2212"}
+.ustrip .use{border:0;border-top:1px solid var(--border);border-radius:0}
+.mono{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+.row.nolink{cursor:default}.row.nolink::after{content:""}
+/* Bottom tab bar: the views within thumb reach, with counts. */
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:2px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--border)}
+.nb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:4px 0 2px;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.01em;cursor:pointer}
+.nb svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb.on{color:var(--accent)}
+.nb:active{opacity:.7}
+.nb .ln{position:absolute;top:3px;left:calc(50% + 7px);min-width:17px;margin:0;padding:0 4px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10.5px;line-height:17px;font-weight:700;text-align:center}
+.nb .ln.urgent{background:var(--bad);color:#fff}
+@media (max-width:360px){.nb{font-size:10px}}
+@media (min-width:900px){nav.tabbar{left:50%;right:auto;width:600px;transform:translateX(-50%);border:1px solid var(--border);border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0}}
+.upd.onair #updt{color:var(--ok)}
+.upd.onair #updt::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--ok);vertical-align:1px}
+.seg{margin:0 0 8px}.seg .tabs{display:flex;width:100%}.seg .tab{flex:1;min-height:34px;padding:0 6px;font-size:13px}
+.seg .cn{font-weight:500;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hrow{align-items:flex-start}.hrow::after{align-self:center}
+.hq{color:var(--strong);font-size:14px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ha{margin-top:3px;font-size:13px;color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+.skel.sm{height:58px;margin-bottom:6px}
+.oth{min-height:32px;margin-top:2px}.oth::after{content:""}
+.other{display:flex;gap:6px;align-items:flex-end;margin-top:6px}
+.other textarea{flex:1;min-width:0;min-height:42px;padding:9px 11px;border:1px solid var(--border2);border-radius:var(--r-md);background:var(--elev);color:var(--strong);font:inherit;font-size:16px;resize:vertical}
+.other textarea:focus{outline:none;border-color:var(--accent)}
+#alerts{padding:0 12px calc(40px + env(safe-area-inset-bottom))}#alerts .item{margin-bottom:0}
+/* Work tab: the live viewer sits under Sessions and Snoozed, in a frame of its own height. */
+#live{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;scrollbar-width:none;flex:0 0 auto;border-bottom:1px solid var(--border)}
+.chips::-webkit-scrollbar{display:none}
+.sc{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;max-width:220px;min-height:34px;padding:0 12px;border:1px solid var(--border2);border-radius:999px;background:var(--card);font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap}
+.sc span:last-child{overflow:hidden;text-overflow:ellipsis}
+.sc.on{border-color:var(--accent);background:var(--accent-soft);color:var(--strong)}
+.sc .dot{flex:0 0 7px;width:7px;height:7px}
+.sc.ext{color:var(--muted)}
+.frame{flex:1 1 auto;min-height:0;position:relative;background:var(--bg)}
+/* Work: sessions list + Live viewer. Desktop = master/detail, viewer sticky at viewport height; phone = list, a tap opens the viewer full screen. */
+#live{height:calc(100dvh - var(--hdr,100px) - var(--navh,62px) - 20px);min-height:360px}
+.lhead{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.ltitle{flex:1;min-width:0;font-size:14px;font-weight:650;color:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lreply{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;white-space:nowrap}
+.lback{display:none;flex:none;min-height:36px;padding:0 10px 0 6px;border:0;background:none;color:var(--accent);font-size:14px;font-weight:600;cursor:pointer}
+.chips{border-bottom:0}
+/* Selected session: shade the whole .srow (row + Reply), not just the inner button, with the card's radius. */
+.srow:has(>[data-wsel].on){background:var(--accent-soft);border-radius:var(--r-lg);border-bottom-color:transparent}
+[data-wsel].on{background:none}
+@media (min-width:1024px){
+  .wlay{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;align-items:start}
+  #live{position:sticky;top:8px}
+}
+@media (max-width:1023px){
+  body.work:not(.wopen) #live{display:none}
+  body.wopen .wlist{display:none}
+  body.wopen #work{padding:0}
+  body.wopen #live{border-radius:0;border-width:0;height:calc(100dvh - var(--hdr,100px) - var(--navh,62px))}
+  .lback{display:inline-flex;align-items:center}
+}
+/* Inbox: list left, selected ask right on desktop. */
+@media (min-width:1024px){
+  .ibox{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:20px;align-items:start}
+  .ilist{position:sticky;top:8px;max-height:calc(100dvh - var(--hdr,100px) - var(--navh,62px) - 20px);overflow-y:auto}
+  .idet .item{margin-bottom:0}
+  .ilist .ask .watch{margin-right:8px}
+}
+.ask a.watch{display:inline-flex;align-items:center;text-decoration:none}
+a.reply.lnk{display:inline-flex;align-items:center;min-height:32px;margin-left:8px;color:var(--accent);font-weight:600}
+a.reply.btn{text-decoration:none}
+@media (min-width:1024px){main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.frame .note{position:absolute;inset:auto 16px 50% 16px;text-align:center}
+.watch{flex:0 0 auto;min-height:36px;min-width:52px;padding:0 10px;border:1px solid var(--border2);border-radius:999px;background:var(--elev);font-size:12.5px;font-weight:600;color:var(--strong);cursor:pointer}
+.watch:not(.hot){background:none;color:var(--muted);font-weight:500}
+.watch.hot{border-color:color-mix(in srgb,var(--accent) 55%,var(--border2));background:var(--accent-soft);color:var(--accent)}
+.srow{display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.srow>.row{flex:1;min-width:0;width:auto;border-bottom:0}
+.srow>.row::after{display:none}
+.srow .watch{margin-right:12px}
+.list>.srow:last-child{border-bottom:0}
+.srow .watch+.watch{margin-left:-6px}
+.watch.arm{border-color:var(--warn);color:var(--strong);background:color-mix(in srgb,var(--warn) 18%,transparent)}
+.watch.x{min-width:36px;padding:0}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topcap" aria-hidden="true"></div>
+<div id="shell">
+<header><div class="hin">
+  <div class="bar"><h1 id="ttl">Home</h1><button class="upd" id="upd" type="button" aria-label="Refresh"><span id="updt">Loading…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div id="errs"></div>
+  <div class="counts" id="counts"></div>
+</div></header>
+<div id="scr"><div class="app">
+<main>
+  <section id="mainCol">
+    <h2 data-sec="needs">Needs me <span class="n"></span></h2>
+    <div id="needs"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section id="side">
+    <h2 data-sec="done">Done today <span class="n"></span></h2>
+    <div id="doneToday"></div>
+  </section>
+</main>
+<section id="inbox" aria-label="Inbox"></section>
+<section id="work" aria-label="Work"><div class="wlay">
+  <div class="wlist" style="max-width:720px">
+    <h2 data-sec="sessions">Sessions <small>last 24 h</small> <span class="n"></span></h2>
+    <div id="sessions"></div>
+    <h2 data-sec="snoozed">Snoozed <span class="n"></span></h2>
+    <div id="snoozed"></div>
+  </div>
+</div></section>
+<section id="newstab" aria-label="News"><div id="news"></div></section>
+<section id="alerts" aria-label="Alerts"></section>
+</div></div>
+</div>
+<nav class="tabbar" role="tablist" aria-label="Views">
+  <button class="nb on" type="button" data-tab="" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button class="nb" type="button" data-tab="inbox" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2-7h12l2 7v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Inbox<span class="ln hide" id="inN"></span></button>
+  <button class="nb" type="button" data-tab="work" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>Work<span class="ln hide" id="liveN"></span></button>
+  <button class="nb" type="button" data-tab="news" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11v15a2 2 0 0 0 2 2H7a2 2 0 0 1-2-2z"/><path d="M16 9h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/></svg>News<span class="ln hide" id="newsN"></span></button>
+</nav>
+<div class="flash hide" id="flash" role="status"></div>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<script src="/no-zoom.js"></script>
+<script src="/news.js"></script>
+<script src="/handoffs.js"></script>
+<script src="/app.js"></script>
+<script src="/push.js"></script>
+</body>
+</html>

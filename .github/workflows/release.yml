@@ -1,0 +1,44 @@
+# Opens and maintains a release PR from Conventional Commit titles. Merging it tags vX.Y.Z, publishes the
+# GitHub Release (source only: this app is not packed).
+#
+# Token: release-please uses a GitHub App token when RELEASE_APP_ID (variable) and RELEASE_APP_PRIVATE_KEY
+# (secret) are set. Pushes made with the default workflow token start no other workflows, so without the App
+# the release PR never gets the checks that the main-branch ruleset requires.
+#
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ inputs.tag || steps.rp.outputs.tag_name }}
+      created: ${{ inputs.tag != '' || steps.rp.outputs.release_created == 'true' }}
+    steps:
+      - id: app-token
+        if: inputs.tag == '' && vars.RELEASE_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - id: rp
+        if: inputs.tag == ''
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+

@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Orchestrator",
+  "short_name": "Orchestrator",
+  "description": "Approvals, hand-offs, sessions and news in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#211e18",
+  "theme_color": "#211e18",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Needs me", "url": "/#inbox", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Work", "url": "/#work", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "openclaw-orchestrator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Owner-only phone and desktop page for an OpenClaw Gateway: approvals, hand-offs, decisions, sessions and news",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test-state-load.mjs && node test-approval-line.mjs && node test-news.mjs && node test-push.mjs"
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
+  }
+}

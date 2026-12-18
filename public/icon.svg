@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="room" cx="0.5" cy="0.32" r="0.9">
+      <stop offset="0" stop-color="#3a342c"/>
+      <stop offset="1" stop-color="#241f1a"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#room)"/>
+  <rect x="178" y="132" width="156" height="58" rx="16" fill="#c93a30"/>
+  <rect x="142" y="226" width="228" height="58" rx="16" fill="#8fa8e0"/>
+  <rect x="106" y="320" width="300" height="58" rx="16" fill="#e4c56a"/>
+</svg>

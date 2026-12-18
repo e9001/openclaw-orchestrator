@@ -1,0 +1,17 @@
+/* Hand-offs and Suggestions cards (handoffs.js). */
+.chip.h{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.chip.s{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.item.ho.blocking{box-shadow:inset 3px 0 0 var(--warn)}
+.hcmd{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--elev)}
+.hcmd code{flex:1;min-width:0;max-height:30vh;overflow:auto;font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap}
+.hcmd .lnk{flex:none;min-height:28px}
+.hsteps{margin:0 0 8px;font-size:13.5px;line-height:1.4;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.hlinks{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:13px}
+.hlinks a{overflow-wrap:anywhere}
+.hbox{margin:0 0 6px}
+.hpre{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chip.hp{height:auto;min-height:30px;padding:4px 10px;border:1px solid var(--border2);font-weight:500;font-size:12.5px;line-height:1.3;text-align:left;cursor:pointer;color:var(--text)}
+.sub.sig{white-space:normal;overflow-wrap:anywhere;margin:0 0 8px}
+h3.grp{margin:14px 2px 6px;font-size:12.5px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+h3.grp:first-child{margin-top:4px}
+h3.grp .cn{font-weight:500}

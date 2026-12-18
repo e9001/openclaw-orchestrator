@@ -1,0 +1,30 @@
+// node test-approval-line.mjs: plain one-line approval text for News.
+import { approvalLine } from "./lib/approval-line.js";
+let fail = 0;
+const t = (name, input, want) => {
+  const got = approvalLine(input);
+  const ok = want instanceof RegExp ? want.test(got.text) : got.text === want;
+  if (!ok) fail++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${JSON.stringify(got)}`);
+};
+t("gh issue edit", { command: "gh issue edit 34 -R acme/widgets --body-file x.md" }, "Updated issue #34");
+t("gh issue comment", { command: "gh issue comment 35 -R o/r --body hi" }, "Commented on issue #35");
+t("gh pr view", { command: "gh pr view 126 -R o/r --json title" }, "Checked GitHub pull requests");
+t("git push", { command: "git push origin main", cwd: "/work/repos/acme-bot" }, "Pushed acme-bot branch");
+t("cd and git -C", { command: "cd /work/repos/acme-bot && git status" }, "Checked acme-bot changes");
+t("test script", { command: "bash test-all.sh", cwd: "/work/repos/acme-bot" }, "Ran acme-bot tests");
+t("kickstart", { command: "sudo launchctl kickstart -k system/com.example.orchestrator" }, "Restarted the orchestrator service");
+t("gateway restart", { command: "openclaw gateway restart" }, "Restarted the gateway");
+t("specific rule kept", { command: "frobnicate --x", rule: "Rotates the log files" }, "Rotates the log files");
+t("generic rule -> mono", { command: "frobnicate --x", rule: "Runs a script" }, "frobnicate --x");
+t("never bare 'command'", { command: "weird-tool " + "a".repeat(80) }, /^weird-tool a+…$/);
+t("plugin title", { command: "", rule: "Answer decision dec-1" }, "Answer decision dec-1");
+t("empty", {}, "Plugin or system action");
+t("sudo -n kickstart", { command: "sudo -n launchctl kickstart -k system/com.example.orchestrator" }, "Restarted the orchestrator service");
+t("unknown script", { command: "bun tools/sync.mjs --apply" }, "Ran sync.mjs (applied)");
+t("approvals set", { command: "openclaw approvals set --gateway --file a.json" }, "Changed the command approval rules");
+t("kill", { command: "kill -TERM 4708" }, "Stopped a running process");
+const m = approvalLine({ command: "frobnicate --x" });
+if (!m.mono) { fail++; console.log("FAIL mono flag missing"); } else console.log("ok   mono flag on fallback");
+console.log(fail ? `${fail} failed` : "all ok");
+process.exit(fail ? 1 : 0);
