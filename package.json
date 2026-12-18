@@ -1,6 +1,6 @@
 {
   "name": "openclaw-orchestrator",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Owner-only phone and desktop page for an OpenClaw Gateway: approvals, hand-offs, decisions, sessions and news",
